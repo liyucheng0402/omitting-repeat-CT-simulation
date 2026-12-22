@@ -52,4 +52,5 @@ See `requirements.txt` for the full list and `02_segmentation/3d_unet/README.md`
 
 ## Licence
 
-To be determined by the authors before the repository is made public.
+This repository is licensed under the MIT License (see [LICENSE](LICENSE)).
+
