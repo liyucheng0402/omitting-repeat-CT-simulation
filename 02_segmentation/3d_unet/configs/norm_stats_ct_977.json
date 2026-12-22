@@ -1,0 +1,17 @@
+{
+  "mean": 0.4963895118465425,
+  "std": 0.09205003356933594,
+  "percentile_00_5": 0.091,
+  "percentile_99_5": 0.936,
+  "n_cases": 135,
+  "n_voxels": null,
+  "space": "normalized_0_1",
+  "source": "nnUNet_official/Dataset102_CervixPTV9/dataset_fingerprint.json (channel 0)",
+  "note": "直接采用官方 fingerprint 的 HU 统计量 (mean -7.221 / std 184.10 / p0.5 -818 / p99.5 872)，按下式换算到本项目 [0,1] 空间：v = (HU + 1000) / 2000。目的：整包对齐实验中归一化与官方逐位一致。本项目自算值见 norm_stats_ct_977_selfcalc.json（mean -13.9 / std 168.1 / p0.5 -793 / p99.5 795）。",
+  "hu_equivalent": {
+    "mean": -7.22097635269165,
+    "std": 184.10006713867188,
+    "percentile_00_5": -818.0,
+    "percentile_99_5": 872.0
+  }
+}

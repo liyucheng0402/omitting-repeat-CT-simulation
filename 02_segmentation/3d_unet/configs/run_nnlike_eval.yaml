@@ -1,0 +1,133 @@
+# ============================================================
+# 宫颈癌等中心前置设定 —— 分割 + PTV 质心预测 运行配置
+# 使用前请确认 data_root / centers 指向真实数据；其余保持默认即可。
+# ============================================================
+
+# ---------- 原始数据（仅 preprocess 阶段使用）----------
+data_root: "D:\\LYC\\Prediction_iso\\data_dcm"
+centers:
+  - name: "C1"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center1_anony10ROI"
+  - name: "C2"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center2_anony_10ROI"
+
+# ---------- 工作目录 ----------
+# 相对路径按 config 文件所在目录解析 → 实际为 configs/workdir
+workdir: "./workdir_nnlike"
+
+# ---------- 中心归属与数据划分 ----------
+# 病例 ID 前缀 → 中心。C1 用作训练中心，C2 仅作外部测试。
+center_prefix:
+  "ZJGYN_": "C1"
+  "GYN_": "C2"
+train_center: "C1"
+test_center: "C2"
+
+# 训练中心内部再划验证集的比例（病例级、固定种子、结果写入 workdir/split.csv）
+val_ratio: 0.15
+split_seed: 42
+
+# 数据校验：要求每例 PTV 通道非空；已知无法使用的病例可显式排除
+require_ptv: true
+exclude_ids: []          # 例如 ["GYN_0008", "GYN_0009"]（标签全空，已被自动剔除）
+
+# 显式指定病例清单（留空 = 自动划分）。若填写，必须满足：
+#   train/val 只含 C1；test 只含 C2；三者不得交叉
+train_ids: []
+val_ids: []
+test_ids: []
+
+# ---------- 标签口径 ----------
+# true = 逐结构独立 sigmoid（multi-label），适合 CTV⊂PTV 这类重叠结构
+# false = softmax+argmax 单标签（旧口径，会把 CTV 判给 PTV，仅作对照）
+multi_label: true
+
+# ---------- 预处理 ----------
+target_spacing: [0.976562, 0.976562, 3.0]      # 统一体素间距 mm
+window_min: -1000              # HU 裁剪下限（对应 CT 窗）
+window_max: 1000               # HU 裁剪上限
+overwrite: false               # 是否覆盖已有 npy/npz
+# 只预处理指定病例（调试用，留空=全部）
+# preprocess_cases: ["ZJGYN_0001", "GYN_0001"]
+
+# 复用已产出的 3mm 数据集（不重新预处理）
+dataset_dir: "D:/LYC/Prediction_iso/_exp_977/dataset"
+
+# ---------- 训练 ----------
+device: "cuda"                 # cuda 不可用时自动回退 CPU，并在日志中明确警告
+require_cuda: false            # true = CUDA 不可用直接报错，禁止静默回退
+seed: 42
+patch_size: [64, 192, 160]    # 显存不足时降到 [96,96,96]
+batch_size: 2
+amp: true
+num_workers: 0                # Windows 下 >=1 需要可 pickle 的变换（已放到模块顶层）
+num_samples: 1                 # 每个病例裁出的 patch 数
+learning_rate: 0.0001
+lr_schedule: "poly"
+weight_decay: 0.00001
+max_epochs: 1000
+val_every: 20
+val_sw_batch: 2
+pos_ratio: 1.0
+neg_ratio: 1.0
+
+# ---------- 断点续训 ----------
+# last_model.pt 每个 epoch 都原子更新（含优化器/历史最优/随机数状态），
+# 中断后按下面任一方式继续；兼容性不符（patch/网络/几何版本）会直接报错。
+#   resume: false   从头训练
+#   resume: true    必须存在 last_model.pt
+#   resume: false    存在就续，不存在就从头
+# 也可用命令行：--resume / --resume-from <path>
+resume: "auto"
+resume_from: ""                # 显式指定检查点路径（优先于 resume）
+
+# ---------- 网络 ----------
+channels: [32, 64, 128, 256, 320, 320]
+strides: [1, 2, 2, 2, 2]
+arch: "plainconv6"
+arch_strides: [[1, 1, 1], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]]
+deep_supervision: true
+num_res_units: 2
+norm: "INSTANCE"
+norm_scheme: "ct"
+norm_stats_path: "D:/LYC/Prediction_iso/3D_unet/configs/norm_stats_ct_977.json"
+
+# ---------- 结构标签 ----------
+# 顺序即 one-hot 通道 1..C；PTV 必须排第一（centroid/evaluate 依赖通道 1 = PTV）
+roi_names:
+  - "PTV"
+  - "CTV"
+  - "Bladder"
+  - "Rectum"
+  - "Bag_Bowel"
+  - "Spinal Cord"
+  - "Bone_Pelvic"
+  - "Femoral Head L"
+  - "Femoral Head R"
+  - "Body"
+
+# ---------- 推理 ----------
+# 留空 = 使用 workdir/checkpoints/best_model.pt
+ckpt_path: "D:/LYC/Prediction_iso/3D_unet/configs/workdir_nnlike/checkpoints/last_model.pt"
+
+# TTA（测试时增强）：0 = 关闭；>0 = 开启。
+#   tta_mode: mirror + tta_axes: [0,1]  → 恒等 + flip0 + flip1 + flip0_1，共 4 路（D/H）
+#   tta_mode: mirror + tta_axes: [0,1,2] → 8 路（再加 W 轴四个组合）
+#   tta_mode: legacy + tta_flips: N      → 旧 predict.py 顺序取前 N 种（含 W，历史兼容）
+# 为什么默认只翻 D/H：训练增强从没翻过 W，且 W 轴镜像会左右互换，把股骨头这类
+# 偏侧结构毁掉（实测 nnUNet 8 路下股骨头 Dice 0.63→0.06，4 路恢复正常 0.47）。
+# 实现在仓库根 iso_tta.py，predict 与 evaluate 都读同一组配置 → 自动同口径。
+# 概率取各翻转平均、PTV 及各 ROI 统一按「平均概率 > 0.5」二值化；每个体素的
+# PTV 投票比例另存 npz（centroid 阶段据此输出 tta_confidence）。耗时约 ×翻转次数。
+tta_flips: 0
+tta_mode: "mirror"
+tta_axes: [0, 1]
+
+# ---------- 质心评估（centroid 阶段）----------
+# 主指标 d_pred_gt = ||C_pred - C_GT||。
+# gt_center_source:
+#   "label" 用 *_lbl.npy 的 PTV（与预测同网格、同离散化，推荐）
+#   "dicom" 回原始 RTSTRUCT 栅格化（更接近精确真值，但含自身离散化误差 ~1 mm）
+gt_center_source: "label"
+strict_geometry: true          # 遇到几何版本 < v2 的数据集直接报错（勿关，除非明确知道后果）
+report_plan_metric: true       # 附带输出与计划等中心的距离，仅作对照

@@ -1,0 +1,96 @@
+# ============================================================
+# 实验：MedicalNet 3D-ResNet18 预训练主干 + U-Net 解码器
+# 目的：验证"换成 ImageNet 式的大规模预训练主干"能否降低 PTV 质心误差
+# 对照：3D_unet 原基线（MONAI UNet, channels [32,64,128,256], ~1.0M 参数）
+#
+# 与 run.yaml 的差异（其余全部一致，保证可比）
+#   1. arch = medicalnet_r18_unet（编码器来自 MedicalNet 23 数据集预训练）
+#   2. workdir 独立 → 不覆盖原基线产物
+#   3. dataset_dir 复用原基线的预处理数据（同 spacing / 同窗宽 / 同标签）
+#   4. 开启 AMP（42M 参数，纯 fp32 太慢）；基线为 fp32
+#   5. workdir 独立 → split.csv 会重新生成，但 split_seed 与 val_ratio 相同，
+#      划分应与基线完全一致（启动后请核对 split.csv 是否逐例相同）
+# ============================================================
+
+data_root: "D:\\LYC\\Prediction_iso\\data_dcm"
+centers:
+  - name: "C1"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center1_anony10ROI"
+  - name: "C2"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center2_anony_10ROI"
+
+workdir: "./workdir_mednet"
+# 复用基线已产出的 .npy（3mm 等间距、HU[-1000,1000] → [0,1]），无需重跑 preprocess
+dataset_dir: "D:\\LYC\\Prediction_iso\\3D_unet\\configs\\workdir\\dataset"
+
+center_prefix:
+  "ZJGYN_": "C1"
+  "GYN_": "C2"
+train_center: "C1"
+test_center: "C2"
+
+val_ratio: 0.15
+split_seed: 42
+
+require_ptv: true
+exclude_ids: []
+train_ids: []
+val_ids: []
+test_ids: []
+
+multi_label: true
+
+target_spacing: [3, 3, 3]
+window_min: -1000
+window_max: 1000
+overwrite: false
+
+device: "cuda"
+require_cuda: true
+seed: 42
+patch_size: [128, 128, 128]
+batch_size: 4
+num_workers: 4
+num_samples: 2
+learning_rate: 0.0001
+weight_decay: 0.00001
+max_epochs: 1000
+val_every: 10
+val_sw_batch: 2
+pos_ratio: 1.0
+neg_ratio: 1.0
+
+resume: auto
+resume_from: ""
+
+# ---------- 网络：本实验的核心改动 ----------
+arch: "medicalnet_r18_unet"
+pretrained_encoder: "D:\\LYC\\Prediction_iso\\pretrained_weights\\medicalnet\\resnet_18_23dataset.pth"
+amp: true
+grad_clip: 12.0
+# 以下三项在 medicalnet 架构下不参与建模，仅为记录（并让断点兼容校验保持通过）
+channels: [32, 64, 128, 256]
+strides: [2, 2, 2]
+num_res_units: 2
+norm: "INSTANCE"
+
+roi_names:
+  - "PTV"
+  - "CTV"
+  - "Bladder"
+  - "Rectum"
+  - "Bag_Bowel"
+  - "Spinal Cord"
+  - "Bone_Pelvic"
+  - "Femoral Head L"
+  - "Femoral Head R"
+  - "Body"
+
+ckpt_path: ""
+tta_flips: 4
+tta_mode: "mirror"
+tta_axes: [0, 1]
+
+gt_center_source: "label"
+strict_geometry: true
+report_plan_metric: true

@@ -1,0 +1,97 @@
+# ============================================================
+# 对照组：同一架构（MedicalNet R18 + U-Net 解码器）但编码器随机初始化
+# 目的：把 run_mednet 的收益拆成两半——
+#       (a) "换成 42M 参数的 resnet 编码器" 的容量效应
+#       (b) "MedicalNet 23 数据集预训练" 的迁移效应
+#       compare(randinit, baseline) 看 (a)+(b)，compare(mednet, randinit) 只剩 (b)
+#
+# 与 run_mednet.yaml 的唯一差异：
+#   1. pretrained_encoder: ""  → build_model 走随机初始化分支（不加载 .pth）
+#   2. workdir → ./workdir_randinit（不覆盖 mednet 产物）
+# 其余（arch / patch 128 / batch 4 / lr 1e-4 / AMP / grad_clip 12 / seed 42 /
+# split_seed 42 / val_ratio 0.15 / max_epochs 1000 / dataset_dir）全部逐字相同，
+# 保证与 run_mednet 严格成对可比。
+# ============================================================
+
+data_root: "D:\\LYC\\Prediction_iso\\data_dcm"
+centers:
+  - name: "C1"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center1_anony10ROI"
+  - name: "C2"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center2_anony_10ROI"
+
+workdir: "./workdir_randinit"
+# 复用基线已产出的 .npy（3mm 等间距、HU[-1000,1000] → [0,1]），无需重跑 preprocess
+dataset_dir: "D:\\LYC\\Prediction_iso\\3D_unet\\configs\\workdir\\dataset"
+
+center_prefix:
+  "ZJGYN_": "C1"
+  "GYN_": "C2"
+train_center: "C1"
+test_center: "C2"
+
+val_ratio: 0.15
+split_seed: 42
+
+require_ptv: true
+exclude_ids: []
+train_ids: []
+val_ids: []
+test_ids: []
+
+multi_label: true
+
+target_spacing: [3, 3, 3]
+window_min: -1000
+window_max: 1000
+overwrite: false
+
+device: "cuda"
+require_cuda: true
+seed: 42
+patch_size: [128, 128, 128]
+batch_size: 4
+num_workers: 4
+num_samples: 2
+learning_rate: 0.0001
+weight_decay: 0.00001
+max_epochs: 1000
+val_every: 10
+val_sw_batch: 2
+pos_ratio: 1.0
+neg_ratio: 1.0
+
+resume: auto
+resume_from: ""
+
+# ---------- 网络：与 run_mednet 同架构，仅"是否加载预训练"不同 ----------
+arch: "medicalnet_r18_unet"
+pretrained_encoder: ""          # 留空 = 随机初始化（对照组的关键开关）
+amp: true
+grad_clip: 12.0
+# 以下三项在 medicalnet 架构下不参与建模，仅为记录（并让断点兼容校验保持通过）
+channels: [32, 64, 128, 256]
+strides: [2, 2, 2]
+num_res_units: 2
+norm: "INSTANCE"
+
+roi_names:
+  - "PTV"
+  - "CTV"
+  - "Bladder"
+  - "Rectum"
+  - "Bag_Bowel"
+  - "Spinal Cord"
+  - "Bone_Pelvic"
+  - "Femoral Head L"
+  - "Femoral Head R"
+  - "Body"
+
+ckpt_path: ""
+tta_flips: 4
+tta_mode: "mirror"
+tta_axes: [0, 1]
+
+gt_center_source: "label"
+strict_geometry: true
+report_plan_metric: true

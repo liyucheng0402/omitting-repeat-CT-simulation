@@ -1,0 +1,80 @@
+data_root: D:\LYC\Prediction_iso\data_dcm
+centers:
+- name: C1
+  dir: D:\LYC\Prediction_iso\data_dcm\center1_anony10ROI
+- name: C2
+  dir: D:\LYC\Prediction_iso\data_dcm\center2_anony_10ROI
+workdir: D:\LYC\Prediction_iso\3D_unet\configs\workdir_centroid_l0.05_m0.5
+dataset_dir: D:\LYC\Prediction_iso\3D_unet\configs\./workdir/dataset
+center_prefix:
+  ZJGYN_: C1
+  GYN_: C2
+train_center: C1
+test_center: C2
+val_ratio: 0.15
+split_seed: 42
+require_ptv: true
+exclude_ids: []
+train_ids: []
+val_ids: []
+test_ids: []
+multi_label: true
+target_spacing:
+- 3
+- 3
+- 3
+window_min: -1000
+window_max: 1000
+overwrite: false
+device: cuda
+require_cuda: false
+seed: 42
+patch_size:
+- 128
+- 128
+- 128
+batch_size: 4
+num_workers: 2
+num_samples: 2
+learning_rate: 0.0001
+weight_decay: 1.0e-05
+max_epochs: 300
+val_every: 10
+val_sw_batch: 2
+pos_ratio: 1.0
+neg_ratio: 1.0
+centroid_lambda: 0.05
+centroid_mu: 0.5
+resume: auto
+resume_from: ''
+channels:
+- 32
+- 64
+- 128
+- 256
+strides:
+- 2
+- 2
+- 2
+num_res_units: 2
+norm: INSTANCE
+roi_names:
+- PTV
+- CTV
+- Bladder
+- Rectum
+- Bag_Bowel
+- Spinal Cord
+- Bone_Pelvic
+- Femoral Head L
+- Femoral Head R
+- Body
+ckpt_path: ''
+tta_flips: 4
+tta_mode: mirror
+tta_axes:
+- 0
+- 1
+gt_center_source: label
+strict_geometry: true
+report_plan_metric: true

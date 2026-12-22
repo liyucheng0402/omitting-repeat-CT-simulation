@@ -1,0 +1,17 @@
+{
+  "mean": 0.49304607646895887,
+  "std": 0.08407447683312969,
+  "percentile_00_5": 0.1035,
+  "percentile_99_5": 0.8976,
+  "n_cases": 115,
+  "n_voxels": 1165634630,
+  "space": "normalized_0_1",
+  "source": "split.csv",
+  "note": "v = (HU + 1000) / 2000; HU = v*2000 - 1000",
+  "hu_equivalent": {
+    "mean": -13.907847062082283,
+    "std": 168.14895366625936,
+    "percentile_00_5": -793.0,
+    "percentile_99_5": 795.1999999999998
+  }
+}

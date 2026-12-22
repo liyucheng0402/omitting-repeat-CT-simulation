@@ -1,0 +1,108 @@
+# ============================================================
+# 决策感知分割（几何决策感知）训练配置
+# 在基线 nnU-Net 风格 MONAI UNet 基础上，损失函数加入可微质心项 + 体积项。
+#   总损失 = DiceCE + λ · ‖Ĉ_pred − C_GT‖² + μ · |V̂ − V|
+# 对应路线图 Step 7（决策感知模型，核心创新点）。
+# ============================================================
+
+# ---------- 原始数据 ----------
+data_root: "D:\\LYC\\Prediction_iso\\data_dcm"
+centers:
+  - name: "C1"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center1_anony10ROI"
+  - name: "C2"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center2_anony_10ROI"
+
+# ---------- 工作目录 ----------
+# workdir 只放本次训练的模型/预测/评估，独立于基线（避免覆盖基线结果）
+workdir: "./workdir_centroid"
+# 复用基线已产出的预处理数据集（220 例 img+lbl），不重新 preprocess
+dataset_dir: "./workdir/dataset"
+
+# ---------- 数据划分（跨中心：C1 训练，C2 外部测试）----------
+center_prefix:
+  "ZJGYN_": "C1"
+  "GYN_": "C2"
+train_center: "C1"
+test_center: "C2"
+val_ratio: 0.15
+split_seed: 42
+require_ptv: true
+exclude_ids: []
+train_ids: []
+val_ids: []
+test_ids: []
+
+# ---------- 标签口径 ----------
+multi_label: true
+
+# ---------- 预处理 ----------
+target_spacing: [3, 3, 3]
+window_min: -1000
+window_max: 1000
+overwrite: false
+
+# ---------- 训练 ----------
+device: "cuda"
+require_cuda: false
+seed: 42
+patch_size: [128, 128, 128]   # PTV extent 约 69×38×52 体素，128 足够完整容纳
+batch_size: 4
+num_workers: 2
+num_samples: 1                # 每个病例裁 1 个 patch（PTV 中心裁剪，1 个已够）
+learning_rate: 0.00005        # warm start fine-tune 用更小 lr
+weight_decay: 0.00001
+max_epochs: 300
+val_every: 10
+val_sw_batch: 2
+pos_ratio: 1.0
+neg_ratio: 1.0
+# PTV 中心裁剪的随机抖动（体素），保证增强多样性的同时 PTV 仍完整
+centroid_crop_jitter: 8
+# warm start：用基线收敛权重初始化（两阶段训练的起点）
+init_from: "D:/LYC/Prediction_iso/3D_unet/configs/workdir/checkpoints/best_model.pt"
+
+# ================= 可微质心损失（本配置的核心）=================
+# λ：质心距离权重（mm）。总损失 = DiceCE + λ·质心距离(mm) + μ·相对体积误差。
+# μ：相对体积误差权重（体素数差/GT体素数），抑制"质心对但体积塌缩"。
+# 量级参考：随机初始化质心距离~2.6mm、相对体积误差~2.9、DiceCE~1.35，
+#   λ=0.5 时质心项贡献与 DiceCE 同量级。
+# 超参搜索（路线图 Step 7，验证集以质心误差为选择标准）：
+#   lambda ∈ {0.05, 0.1, 0.5, 1.0}
+#   mu     ∈ {0.0, 0.1, 0.5}
+centroid_lambda: 0.1
+centroid_mu: 0.05
+
+# ---------- 断点续训 ----------
+resume: auto
+resume_from: ""
+
+# ---------- 网络 ----------
+channels: [32, 64, 128, 256]
+strides: [2, 2, 2]
+num_res_units: 2
+norm: "INSTANCE"
+
+# ---------- 结构标签（PTV 必须排第一）----------
+roi_names:
+  - "PTV"
+  - "CTV"
+  - "Bladder"
+  - "Rectum"
+  - "Bag_Bowel"
+  - "Spinal Cord"
+  - "Bone_Pelvic"
+  - "Femoral Head L"
+  - "Femoral Head R"
+  - "Body"
+
+# ---------- 推理 ----------
+ckpt_path: ""
+tta_flips: 4
+tta_mode: "mirror"
+tta_axes: [0, 1]
+
+# ---------- 质心评估 ----------
+gt_center_source: "label"
+strict_geometry: true
+report_plan_metric: true
