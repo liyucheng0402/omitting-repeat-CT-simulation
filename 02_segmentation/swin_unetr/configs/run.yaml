@@ -1,0 +1,110 @@
+# ============================================================
+# 宫颈癌等中心前置设定 —— Swin UNETR 分割 + PTV 质心预测 运行配置
+#
+# 与 3D_unet/configs/run.yaml 相比：
+#   * patch_size 保持 [128,128,128]（Swin UNETR 需每维能被 32 整除，128 满足）
+#   * 网络参数改为 Swin UNETR 专用（feature_size/depths/num_heads/window_size）
+#   * dataset_dir 默认复用已预处理的 v2 数据集（指向 3D_unet/configs/workdir/dataset），
+#     避免重复跑 preprocess；如需独立预处理，删除下面这行即可
+# ============================================================
+
+# ---------- 原始数据（仅 preprocess 阶段使用）----------
+data_root: "D:\\LYC\\Prediction_iso\\data_dcm"
+centers:
+  - name: "C1"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center1_anony10ROI"
+  - name: "C2"
+    dir: "D:\\LYC\\Prediction_iso\\data_dcm\\center2_anony_10ROI"
+
+# ---------- 工作目录 ----------
+workdir: "./workdir"
+
+# ---------- 复用已预处理的数据集（v2，与 3D_unet 共用，避免重复 preprocess）----------
+# 若想从零预处理，把下面这行删掉，preprocess 会写到本 workdir/dataset
+# 注意：原路径写的是 ...\code\configs\workdir\dataset，该目录已随项目改名为 3D_unet
+dataset_dir: "D:\\LYC\\Prediction_iso\\3D_unet\\configs\\workdir\\dataset"
+
+# ---------- 中心归属与数据划分 ----------
+center_prefix:
+  "ZJGYN_": "C1"
+  "GYN_": "C2"
+train_center: "C1"
+test_center: "C2"
+
+val_ratio: 0.15
+split_seed: 42
+
+require_ptv: true
+exclude_ids: []
+
+train_ids: []
+val_ids: []
+test_ids: []
+
+# ---------- 标签口径 ----------
+multi_label: true
+
+# ---------- 预处理（复用数据集时无需重跑，此段仅留作参考）----------
+target_spacing: [3, 3, 3]
+window_min: -1000
+window_max: 1000
+overwrite: false
+
+# ---------- 训练 ----------
+device: "cuda"
+require_cuda: false
+seed: 42
+patch_size: [128,128, 128]      # Swin UNETR 需每维能被 32 整除；当前权重按 128³ 训练，改值须重训
+batch_size: 1                 # Swin UNETR 显存占用高于朴素 UNet，建议 1~2
+num_workers: 2
+num_samples: 2
+learning_rate: 0.0001
+weight_decay: 0.00001
+max_epochs: 1000
+val_every: 10
+val_sw_batch: 2
+pos_ratio: 1.0
+neg_ratio: 1.0
+
+# ---------- 断点续训 ----------
+resume: auto
+resume_from: ""
+
+# ---------- 网络（Swin UNETR）----------
+feature_size: 24              # 特征宽度基准（越大越宽、越吃显存）
+depths: [2, 2, 2, 2]          # 4 个 stage 的 Swin block 层数
+num_heads: [3, 6, 12, 24]     # 各 stage 注意力头数
+window_size: 7                # 窗口注意力窗口大小
+drop_rate: 0.0
+attn_drop_rate: 0.0
+dropout_path_rate: 0.0
+norm: "INSTANCE"
+use_checkpoint: false         # true 可省显存（用时间换空间），OOM 时可开
+
+# ---------- 结构标签 ----------
+roi_names:
+  - "PTV"
+  - "CTV"
+  - "Bladder"
+  - "Rectum"
+  - "Bag_Bowel"
+  - "Spinal Cord"
+  - "Bone_Pelvic"
+  - "Femoral Head L"
+  - "Femoral Head R"
+  - "Body"
+
+# ---------- 推理 ----------
+ckpt_path: ""
+# TTA：0 = 关；>0 = 开。与 3D_unet 同一组口径（实现见仓库根 iso_tta.py）：
+#   mirror + [0,1]     → 4 路（D/H，训练见过的轴）
+#   mirror + [0,1,2]   → 8 路（加 W 轴，左右镜像会毁掉股骨头这类偏侧结构）
+#   legacy + tta_flips → 旧顺序取前 N 种（含 W，仅历史兼容）
+tta_flips: 4
+tta_mode: "mirror"
+tta_axes: [0, 1]
+
+# ---------- 质心评估（centroid 阶段）----------
+gt_center_source: "label"
+strict_geometry: true
+report_plan_metric: true
