@@ -21,12 +21,13 @@ The study evaluates whether the centroid of a deep-learning-segmented planning t
     observer_study/      Case selection, blinded package construction and analysis for the observer study
     model_comparison/    Three-model comparison statistics
     experiment_scripts/  Scripts for resolution/slice-thickness experiments
-05_figures/              Scripts that generate the English figures (Fig. 1–4, Fig. S1–S2)
 ```
+
+The figure-generation scripts for Fig. 1–4 and Figs. S1–S2 are not included in this repository and are available from the corresponding author on reasonable request.
 
 ## Data availability
 
-The de-identified DICOM data (CT, RTSTRUCT, RTPLAN, RTDOSE) from the two centres cannot be redistributed in this repository because they contain patient imaging. They are available from the corresponding author upon reasonable request. The per-case metric tables, split files and derived statistics needed to reproduce every number in the manuscript are provided as supplementary data with the article.
+The de-identified DICOM data (CT, RTSTRUCT, RTPLAN, RTDOSE) from the two centres cannot be redistributed in this repository because they contain patient imaging. They are available from the corresponding author upon reasonable request. Aggregated results are reported in the article (Table 1) and in Additional file 1 (Supplementary Methods S1, Figs. S1–S2 and Table S1); the per-case metric tables, split files and derived statistics needed to reproduce every number in the manuscript are available from the corresponding author upon reasonable request.
 
 The scripts were developed on Windows with Python 3.10–3.13 and GPU execution; paths such as `D:\LYC\Prediction_iso` appear in configuration files (`config.py`, `paths.py`, `reanalysis/data.py`) and must be adapted to the local environment.
 
