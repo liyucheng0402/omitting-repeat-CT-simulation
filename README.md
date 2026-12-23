@@ -49,7 +49,7 @@ See `requirements.txt` for the full list and `02_segmentation/3d_unet/README.md`
 1. Convert DICOM series to NIfTI and extract structure centroids (`01_preprocessing/01_dicom_rt_to_nifti.py`, `batch_convert_and_centroid.py`, `normalize_centroids.py`).
 2. Build the dataset index and splits (`gen_ids.py`, `dataset_index.py`), then train/evaluate the three models (`3d_unet/`, `swin_unetr/`, `nnunet_ptv/`, `official_nnunet/`).
 3. Run the observer study (`04_analysis/observer_study/`) and the dose-grid translation analysis (`03_dosimetry/r1a_dose_translation.py`).
-4. Recompute all statistics and figures (`04_analysis/reanalysis/`, `05_figures/`).
+4. Recompute all statistics (`04_analysis/reanalysis/`).
 
 ## Licence
 
