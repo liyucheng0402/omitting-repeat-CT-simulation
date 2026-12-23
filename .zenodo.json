@@ -1,0 +1,54 @@
+{
+  "title": "Upfront isocentre definition in cervical cancer radiotherapy using deep learning: source code and analysis scripts (omitting-repeat-CT-simulation)",
+  "description": "Analysis code for upfront isocentre definition in cervical cancer radiotherapy using deep learning. The repository contains DICOM-RT preprocessing utilities, training and evaluation code for three PTV segmentation models (3D U-Net, Swin UNETR and nnU-Net), centroid-localisation analysis, and the dose-grid translation analysis used to quantify dosimetric differences when repeat CT simulation is omitted.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Li, Yucheng",
+      "affiliation": "Cancer Center, Department of Radiation Oncology, Zhejiang Provincial People's Hospital (Affiliated People's Hospital), Hangzhou Medical College, Hangzhou, Zhejiang, China"
+    },
+    {
+      "name": "Tang, Jie",
+      "affiliation": "School of Medical Imaging, Hangzhou Medical College, Hangzhou, Zhejiang, China"
+    },
+    {
+      "name": "Huang, Yanqiu",
+      "affiliation": "School of Medicine, Zaozhuang Vocational College, Zaozhuang, Shandong, China"
+    },
+    {
+      "name": "Shao, Kainan",
+      "affiliation": "Cancer Center, Department of Radiation Oncology, Zhejiang Provincial People's Hospital (Affiliated People's Hospital), Hangzhou Medical College, Hangzhou, Zhejiang, China"
+    },
+    {
+      "name": "Zhan, Wenming",
+      "affiliation": "Cancer Center, Department of Radiation Oncology, Zhejiang Provincial People's Hospital (Affiliated People's Hospital), Hangzhou Medical College, Hangzhou, Zhejiang, China"
+    },
+    {
+      "name": "Ding, Jieni",
+      "affiliation": "Cancer Center, Department of Radiation Oncology, Zhejiang Provincial People's Hospital (Affiliated People's Hospital), Hangzhou Medical College, Hangzhou, Zhejiang, China"
+    },
+    {
+      "name": "Li, Guodong",
+      "affiliation": "Cancer Center, Department of Radiation Oncology, Zhejiang Provincial People's Hospital (Affiliated People's Hospital), Hangzhou Medical College, Hangzhou, Zhejiang, China"
+    },
+    {
+      "name": "Chen, Weijun",
+      "affiliation": "Cancer Center, Department of Radiation Oncology, Zhejiang Provincial People's Hospital (Affiliated People's Hospital), Hangzhou Medical College, Hangzhou, Zhejiang, China"
+    }
+  ],
+  "keywords": [
+    "cervical cancer",
+    "radiotherapy",
+    "isocentre definition",
+    "deep learning",
+    "image segmentation",
+    "PTV",
+    "3D U-Net",
+    "Swin UNETR",
+    "nnU-Net",
+    "dose calculation"
+  ],
+  "language": "eng"
+}
