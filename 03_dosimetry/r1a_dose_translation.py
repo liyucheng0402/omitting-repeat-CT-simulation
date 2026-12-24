@@ -6,10 +6,12 @@ R1a — 剂量栅格平移 (dose-grid translation) 最坏情况上界分析
   若等中心定在模型预测质心 c_pred，而靶区真实在医师质心 c_GT，
   在不重做计划（剂量网格不动）的最坏情况下，剂量学代价有多大？
 
-方法：
-  保持 RTDOSE 网格不动，将 GT 的 PTV / OAR 掩膜按位移向量
-  Delta = c_pred - c_GT 平移，在新位置重算 DVH。
-  等价于「计划未变、靶区挪了 Delta」。
+方法（方向约定，2026-12 修正）：
+  保持 RTDOSE 网格不动。若等中心设在预测质心 c_pred（真实质心为 c_GT），
+  患者按该等中心摆位时，解剖相对固定剂量分布位移 -Delta = c_GT - c_pred。
+  因此脚本将 PTV / OAR 掩膜整体平移 **-Delta** 后重算 DVH。
+  官方 nnU-Net 的误差向量存于 NIfTI RAS；换算到 DICOM LPS 并取负后，
+  掩膜实际平移向量为 (+err_x_RAS, +err_y_RAS, -err_z_RAS)（见 main）。
 
 数据：
   - 队列：C2（center2_anony_10ROI，85 例）
@@ -228,7 +230,10 @@ def main():
             if cid not in deltas:
                 continue
             ex, ey, ez = deltas[cid]
-            delta = np.array([ex, ey, ez], dtype=np.float64)
+            # err_* are NIfTI RAS (official nnU-Net). DICOM LPS delta = (-ex, -ey, +ez);
+            # anatomy shift relative to the fixed dose grid is -delta_LPS = (+ex, +ey, -ez).
+            delta_lps = np.array([-ex, -ey, ez], dtype=np.float64)
+            delta = -delta_lps  # anatomy displacement applied to masks (RAS: +ex, +ey, -ez)
             mag = float(np.linalg.norm(delta))
             cd = os.path.join(DATA, cid)
 
